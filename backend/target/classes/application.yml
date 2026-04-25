@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:knowledge_base;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: password
+    driver-class-name: org.h2.Driver
+  
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.H2Dialect
+  
+  main:
+    allow-circular-references: true
+
+jwt:
+  secret: knowledge-base-jwt-secret-key-must-be-at-least-256-bits-long
+  expiration: 86400000
+
+logging:
+  level:
+    com.gerenzhishiku: DEBUG
+    org.hibernate.SQL: DEBUG

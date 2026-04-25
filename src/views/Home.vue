@@ -19,14 +19,14 @@ const filteredNotes = computed(() => {
   let notes = notesStore.getNotes
   
   if (selectedTagId.value) {
-    notes = notes.filter(note => note.tags.includes(selectedTagId.value))
+    notes = notes.filter(note => note.tags && note.tags.some(tag => tag.id === selectedTagId.value))
   }
   
   if (searchQuery.value && searchQuery.value.trim()) {
     const query = searchQuery.value.toLowerCase().trim()
     notes = notes.filter(note => 
       note.title.toLowerCase().includes(query) ||
-      note.content.toLowerCase().includes(query)
+      (note.content && note.content.toLowerCase().includes(query))
     )
   }
   
@@ -68,42 +68,53 @@ const closeEditor = () => {
   editingNote.value = null
 }
 
-const saveNote = (noteData) => {
-  if (editingNote.value && editingNote.value.id) {
-    notesStore.updateNote(editingNote.value.id, noteData)
-    ElMessage.success('笔记已更新')
-  } else {
-    notesStore.addNote(noteData)
-    ElMessage.success('笔记已创建')
+const saveNote = async (noteData) => {
+  try {
+    if (editingNote.value && editingNote.value.id) {
+      await notesStore.updateNote(editingNote.value.id, noteData)
+      ElMessage.success('笔记已更新')
+    } else {
+      await notesStore.addNote(noteData)
+      ElMessage.success('笔记已创建')
+    }
+    closeEditor()
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败')
   }
-  closeEditor()
 }
 
 const handleEditNote = (note) => {
   openEditor(note)
 }
 
-const handleDeleteNote = (noteId) => {
-  notesStore.deleteNote(noteId)
-  ElMessage.success('笔记已删除')
-}
-
-const handleTogglePin = (noteId) => {
-  notesStore.togglePin(noteId)
-  const note = notesStore.getNoteById(noteId)
-  if (note) {
-    ElMessage.success(note.isPinned ? '已置顶' : '已取消置顶')
+const handleDeleteNote = async (noteId) => {
+  try {
+    await notesStore.deleteNote(noteId)
+    ElMessage.success('笔记已删除')
+  } catch (e) {
+    ElMessage.error(e.message || '删除失败')
   }
 }
 
-const handleDuplicateNote = (note) => {
-  const duplicated = {
-    title: note.title + ' (副本)',
-    content: note.content,
-    tags: [...note.tags]
+const handleTogglePin = async (noteId) => {
+  try {
+    await notesStore.togglePin(noteId)
+    const note = notesStore.getNoteById(noteId)
+    if (note) {
+      ElMessage.success(note.isPinned ? '已置顶' : '已取消置顶')
+    }
+  } catch (e) {
+    ElMessage.error(e.message || '操作失败')
   }
-  notesStore.addNote(duplicated)
-  ElMessage.success('笔记已复制')
+}
+
+const handleDuplicateNote = async (note) => {
+  try {
+    await notesStore.duplicateNote(note)
+    ElMessage.success('笔记已复制')
+  } catch (e) {
+    ElMessage.error(e.message || '复制失败')
+  }
 }
 
 const formatDate = (timestamp) => {
@@ -132,12 +143,16 @@ const formatDate = (timestamp) => {
   }
 }
 
-const handleReorder = (newOrder) => {
-  notesStore.updateNotesOrder(newOrder)
+const handleReorder = async (newOrder) => {
+  try {
+    await notesStore.updateNotesOrder(newOrder)
+  } catch (e) {
+    ElMessage.error(e.message || '重新排序失败')
+  }
 }
 
 onMounted(() => {
-  // 初始化时可以添加一些示例数据
+  // 数据已经在 App.vue 中加载
 })
 </script>
 

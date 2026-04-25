@@ -1,14 +1,20 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, h } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, h, inject } from 'vue'
+import { useRouter } from 'vue-router'
 import { useThemeStore } from '../../stores/themeStore'
 import { useNotesStore } from '../../stores/notesStore'
+import { useAuthStore } from '../../stores/authStore'
+import VisitorLogin from './VisitorLogin.vue'
 import { ElMessage, ElDropdown, ElDropdownMenu, ElDropdownItem, ElDialog, ElForm, ElFormItem, ElInput, ElSelect, ElOption, ElButton } from 'element-plus'
 import { 
   Search, 
   Plus, 
   Menu,
-  Document
+  Document,
+  User
 } from '@element-plus/icons-vue'
+
+const router = useRouter()
 
 const props = defineProps({
   collapsed: {
@@ -21,10 +27,12 @@ const emit = defineEmits(['toggle-sidebar', 'search'])
 
 const themeStore = useThemeStore()
 const notesStore = useNotesStore()
+const authStore = useAuthStore()
 
 const searchQuery = ref('')
 const scrollTop = ref(0)
 const isCreateDialogVisible = ref(false)
+const isLoginDialogVisible = ref(false)
 
 const newNote = ref({
   title: '',
@@ -77,6 +85,10 @@ const tags = computed(() => {
 })
 
 const isScrolled = computed(() => scrollTop.value > 50)
+
+const isLoggedIn = computed(() => authStore.isLoggedIn || authStore.isVisitorLoggedIn)
+const displayName = computed(() => authStore.displayName)
+const userType = computed(() => authStore.userType)
 
 const navbarStyle = computed(() => ({
   background: isScrolled.value ? 'var(--navbar-bg-blur)' : 'var(--navbar-bg)',
@@ -153,6 +165,24 @@ const createNewNote = () => {
   ElMessage.success('笔记创建成功')
 }
 
+const openLoginDialog = () => {
+  isLoginDialogVisible.value = true
+}
+
+const handleLogin = () => {
+  // 登录成功后会自动关闭对话框
+  ElMessage.success('登录成功')
+}
+
+const handleLogout = () => {
+  if (authStore.isLoggedIn) {
+    authStore.logout()
+  } else if (authStore.isVisitorLoggedIn) {
+    authStore.visitorLogout()
+  }
+  ElMessage.success('已退出登录')
+}
+
 const handleKeydown = (event) => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'n') {
     event.preventDefault()
@@ -226,6 +256,16 @@ watch(() => themeStore.themeName, () => {
 
     <div class="navbar-right">
       <div class="action-buttons">
+        <el-tooltip content="博客" placement="bottom">
+          <el-button 
+            class="blog-btn"
+            @click="router.push('/blog')"
+          >
+            <Document />
+            <span class="btn-text">博客</span>
+          </el-button>
+        </el-tooltip>
+
         <el-tooltip content="新建笔记 (Ctrl+N)" placement="bottom">
           <el-button 
             type="primary" 
@@ -236,6 +276,25 @@ watch(() => themeStore.themeName, () => {
             <span class="btn-text">新建笔记</span>
           </el-button>
         </el-tooltip>
+
+        <el-dropdown v-if="isLoggedIn" trigger="click">
+          <el-button class="user-btn">
+            <User />
+            <span class="btn-text">{{ displayName }}</span>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item @click="handleLogout">
+                退出登录
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+
+        <el-button v-else class="login-btn" @click="openLoginDialog">
+          <User />
+          <span class="btn-text">登录</span>
+        </el-button>
 
         <el-dropdown trigger="click" @command="toggleTheme">
           <el-button class="theme-btn">
@@ -315,6 +374,11 @@ watch(() => themeStore.themeName, () => {
       </span>
     </template>
   </el-dialog>
+
+  <VisitorLogin
+    v-model:visible="isLoginDialogVisible"
+    @close="isLoginDialogVisible = false"
+  />
 </template>
 
 <style scoped>
@@ -455,6 +519,63 @@ watch(() => themeStore.themeName, () => {
   color: var(--primary-color);
 }
 
+.user-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--hover-bg);
+  border: none;
+}
+
+.user-btn .btn-text {
+  font-size: 14px;
+}
+
+.user-btn:hover {
+  background: var(--primary-bg);
+  color: var(--primary-color);
+}
+
+.login-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--hover-bg);
+  border: none;
+}
+
+.login-btn .btn-text {
+  font-size: 14px;
+}
+
+.login-btn:hover {
+  background: var(--primary-bg);
+  color: var(--primary-color);
+}
+
+.blog-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: var(--hover-bg);
+  border: none;
+}
+
+.blog-btn .btn-text {
+  font-size: 14px;
+}
+
+.blog-btn:hover {
+  background: var(--primary-bg);
+  color: var(--primary-color);
+}
+
 .theme-option-icon {
   width: 16px;
   height: 16px;
@@ -509,12 +630,14 @@ watch(() => themeStore.themeName, () => {
   }
   
   .create-btn .btn-text,
-  .theme-btn .btn-text {
+  .theme-btn .btn-text,
+  .blog-btn .btn-text {
     display: none;
   }
   
   .create-btn,
-  .theme-btn {
+  .theme-btn,
+  .blog-btn {
     padding: 8px;
   }
 }
