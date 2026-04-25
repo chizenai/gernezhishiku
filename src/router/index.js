@@ -1,5 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../views/Home.vue'
+import BlogList from '../views/BlogList.vue'
+import BlogDetail from '../views/BlogDetail.vue'
 
 const routes = [
   {
@@ -23,6 +25,23 @@ const routes = [
     path: '/search/:query',
     name: 'Search',
     component: Home,
+    props: true,
+    meta: {
+      transition: 'fade'
+    }
+  },
+  {
+    path: '/blog',
+    name: 'BlogList',
+    component: BlogList,
+    meta: {
+      transition: 'fade'
+    }
+  },
+  {
+    path: '/blog/:id',
+    name: 'BlogDetail',
+    component: BlogDetail,
     props: true,
     meta: {
       transition: 'fade'

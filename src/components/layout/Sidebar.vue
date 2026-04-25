@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, h } from 'vue'
+import { useRouter } from 'vue-router'
 import { useTagsStore } from '../../stores/tagsStore'
 import { useNotesStore } from '../../stores/notesStore'
 import { ElMessage, ElInput, ElButton } from 'element-plus'
@@ -9,8 +10,11 @@ import {
   Folder, 
   Edit, 
   Delete, 
-  Menu
+  Menu,
+  Notebook
 } from '@element-plus/icons-vue'
+
+const router = useRouter()
 
 const props = defineProps({
   collapsed: {
@@ -27,6 +31,23 @@ const emit = defineEmits(['toggle', 'tag-select', 'all-notes'])
 
 const tagsStore = useTagsStore()
 const notesStore = useNotesStore()
+
+const currentRoute = ref(router.currentRoute.value)
+
+watch(
+  () => router.currentRoute.value,
+  (route) => {
+    currentRoute.value = route
+  }
+)
+
+const isBlogRoute = computed(() => {
+  return currentRoute.value.path.startsWith('/blog')
+})
+
+const isNotesRoute = computed(() => {
+  return !isBlogRoute.value
+})
 
 const isAddingTag = ref(false)
 const newTagName = ref('')
@@ -75,6 +96,10 @@ const TagIcon = () => h('svg', {
   h('path', { d: 'M2 5.5A3.5 3.5 0 0 1 5.5 2h6a1.5 1.5 0 0 1 1.06.44l7.5 7.5a1.5 1.5 0 0 1 0 2.12l-6.5 6.5a1.5 1.5 0 0 1-2.12 0l-7.5-7.5A1.5 1.5 0 0 1 3.5 11.5v-6ZM5.5 4A1.5 1.5 0 0 0 4 5.5v6a.5.5 0 0 0 .15.35l7.5 7.5a.5.5 0 0 0 .7 0l6.5-6.5a.5.5 0 0 0 0-.7l-7.5-7.5A.5.5 0 0 0 11 5.5h-6A1.5 1.5 0 0 0 5.5 4Z' }),
   h('path', { d: 'M7 7a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z' })
 ])
+
+const goToBlogs = () => {
+  router.push('/blog')
+}
 
 const toggleSidebar = () => {
   emit('toggle')
@@ -155,12 +180,21 @@ watch(() => props.collapsed, (newValue) => {
       <div class="nav-section">
         <div 
           class="nav-item all-notes"
-          :class="{ active: selectedTagId === null }"
+          :class="{ active: isNotesRoute && selectedTagId === null }"
           @click="selectAllNotes"
         >
           <Folder class="nav-icon" />
           <span v-if="!collapsed" class="nav-text">全部笔记</span>
           <el-tag v-if="!collapsed" class="count-tag" size="small" type="info">{{ getTotalNotes }}</el-tag>
+        </div>
+        
+        <div 
+          class="nav-item blogs"
+          :class="{ active: isBlogRoute }"
+          @click="goToBlogs"
+        >
+          <Notebook class="nav-icon" />
+          <span v-if="!collapsed" class="nav-text">博客文章</span>
         </div>
       </div>
 

@@ -1,53 +1,91 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { tagApi } from '../api/tag'
 
 export const useTagsStore = defineStore('tags', () => {
-  const tags = ref([
-    { id: 1, name: 'Vue', color: '#42b883', createdAt: Date.now() - 86400000 },
-    { id: 2, name: '前端框架', color: '#41b883', createdAt: Date.now() - 172800000 },
-    { id: 3, name: 'JavaScript', color: '#f7df1e', createdAt: Date.now() - 259200000 },
-    { id: 4, name: 'UI组件库', color: '#409eff', createdAt: Date.now() - 345600000 },
-    { id: 5, name: '异步编程', color: '#e6a23c', createdAt: Date.now() - 432000000 }
-  ])
-
-  const nextId = ref(6)
-
+  const tags = ref([])
+  const isLoading = ref(false)
+  const error = ref(null)
+  
   const getTags = computed(() => {
-    return [...tags.value].sort((a, b) => a.createdAt - b.createdAt)
+    return [...tags.value].sort((a, b) => {
+      const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0
+      const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0
+      return dateA - dateB
+    })
   })
-
+  
   const getTagById = (id) => {
     return tags.value.find(tag => tag.id === id)
   }
-
-  const addTag = (tag) => {
-    const newTag = {
-      id: nextId.value++,
-      name: tag.name || '未命名标签',
-      color: tag.color || generateRandomColor(),
-      createdAt: Date.now()
+  
+  async function fetchTags() {
+    isLoading.value = true
+    error.value = null
+    
+    try {
+      const response = await tagApi.getAllTags()
+      tags.value = response || []
+    } catch (e) {
+      error.value = e.message || '获取标签列表失败'
+      console.error('Failed to fetch tags:', e)
+    } finally {
+      isLoading.value = false
     }
-    tags.value.push(newTag)
-    return newTag
   }
-
-  const updateTag = (id, updates) => {
-    const index = tags.value.findIndex(tag => tag.id === id)
-    if (index !== -1) {
-      tags.value[index] = {
-        ...tags.value[index],
-        ...updates
+  
+  async function addTag(tag) {
+    isLoading.value = true
+    error.value = null
+    
+    try {
+      const response = await tagApi.createTag({
+        name: tag.name || '未命名标签',
+        color: tag.color || generateRandomColor()
+      })
+      tags.value.push(response)
+      return response
+    } catch (e) {
+      error.value = e.message || '创建标签失败'
+      return null
+    } finally {
+      isLoading.value = false
+    }
+  }
+  
+  async function updateTag(id, updates) {
+    isLoading.value = true
+    error.value = null
+    
+    try {
+      const response = await tagApi.updateTag(id, updates)
+      const index = tags.value.findIndex(tag => tag.id === id)
+      if (index !== -1) {
+        tags.value[index] = response
       }
+      return response
+    } catch (e) {
+      error.value = e.message || '更新标签失败'
+      return null
+    } finally {
+      isLoading.value = false
     }
   }
-
-  const deleteTag = (id) => {
-    const index = tags.value.findIndex(tag => tag.id === id)
-    if (index !== -1) {
-      tags.value.splice(index, 1)
+  
+  async function deleteTag(id) {
+    try {
+      await tagApi.deleteTag(id)
+      const index = tags.value.findIndex(tag => tag.id === id)
+      if (index !== -1) {
+        tags.value.splice(index, 1)
+      }
+      return true
+    } catch (e) {
+      error.value = e.message || '删除标签失败'
+      return false
     }
   }
-
+  
   const generateRandomColor = () => {
     const colors = [
       '#42b883', '#41b883', '#f7df1e', '#409eff', '#e6a23c',
@@ -56,11 +94,14 @@ export const useTagsStore = defineStore('tags', () => {
     ]
     return colors[Math.floor(Math.random() * colors.length)]
   }
-
+  
   return {
     tags,
+    isLoading,
+    error,
     getTags,
     getTagById,
+    fetchTags,
     addTag,
     updateTag,
     deleteTag

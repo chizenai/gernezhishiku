@@ -3,6 +3,7 @@ import { onMounted, provide, ref } from 'vue'
 import { useThemeStore } from './stores/themeStore'
 import { useTagsStore } from './stores/tagsStore'
 import { useNotesStore } from './stores/notesStore'
+import { useAuthStore } from './stores/authStore'
 import Sidebar from './components/layout/Sidebar.vue'
 import Navbar from './components/layout/Navbar.vue'
 import ContextMenu from './components/common/ContextMenu.vue'
@@ -10,6 +11,7 @@ import ContextMenu from './components/common/ContextMenu.vue'
 const themeStore = useThemeStore()
 const tagsStore = useTagsStore()
 const notesStore = useNotesStore()
+const authStore = useAuthStore()
 
 const isSidebarCollapsed = ref(false)
 const searchQuery = ref('')
@@ -36,8 +38,15 @@ const handleAllNotes = () => {
   searchQuery.value = ''
 }
 
-onMounted(() => {
+onMounted(async () => {
   themeStore.initTheme()
+  
+  // 检查认证状态
+  await authStore.checkAuth()
+  
+  // 获取标签和笔记数据
+  await tagsStore.fetchTags()
+  await notesStore.fetchNotes()
   
   let progress = 0
   const interval = setInterval(() => {
