@@ -2,12 +2,25 @@
 import { ref, computed, watch, onMounted, onUnmounted, nextTick, h } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import MarkdownIt from 'markdown-it'
+import hljs from 'highlight.js'
 import { noteApi } from '../../api/note'
+import 'highlight.js/styles/atom-one-dark.css'
 
 const md = new MarkdownIt({
   html: true,
   linkify: true,
-  typographer: true
+  typographer: true,
+  highlight: function (str, lang) {
+    if (lang && hljs.getLanguage(lang)) {
+      try {
+        return '<pre class="hljs"><code>' +
+               hljs.highlight(str, { language: lang, ignoreIllegals: true }).value +
+               '</code></pre>'
+      } catch (__) {}
+    }
+
+    return '<pre class="hljs"><code>' + md.utils.escapeHtml(str) + '</code></pre>'
+  }
 })
 
 const TagIcon = () => h('svg', {
@@ -116,6 +129,11 @@ const lastAutoSaveTime = ref(null)
 const isAutoSaving = ref(false)
 const originalTitle = ref('')
 const originalContent = ref('')
+
+const fontSize = ref(15)
+const contentTextareaRef = ref(null)
+
+const fontSizes = [12, 13, 14, 15, 16, 17, 18, 20, 22, 24]
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -328,6 +346,90 @@ const getVersionTypeLabel = (version) => {
   return '版本'
 }
 
+const insertMarkdown = (type) => {
+  const textarea = document.querySelector('.content-textarea textarea')
+  if (!textarea) return
+  
+  const start = textarea.selectionStart
+  const end = textarea.selectionEnd
+  const selectedText = content.value.substring(start, end)
+  
+  let insertText = ''
+  
+  switch (type) {
+    case 'bold':
+      insertText = selectedText ? `**${selectedText}**` : '****'
+      break
+    case 'italic':
+      insertText = selectedText ? `*${selectedText}*` : '**'
+      break
+    case 'heading':
+      insertText = selectedText ? `# ${selectedText}` : '# '
+      break
+    case 'heading2':
+      insertText = selectedText ? `## ${selectedText}` : '## '
+      break
+    case 'heading3':
+      insertText = selectedText ? `### ${selectedText}` : '### '
+      break
+    case 'link':
+      insertText = selectedText ? `[${selectedText}](url)` : '[](url)'
+      break
+    case 'image':
+      insertText = selectedText ? `![${selectedText}](image-url)` : '![alt-text](image-url)'
+      break
+    case 'code':
+      insertText = selectedText ? `\`${selectedText}\`` : '``'
+      break
+    case 'code-block':
+      insertText = selectedText ? `\`\`\`\n${selectedText}\n\`\`\`` : '```\n\n```'
+      break
+    case 'quote':
+      insertText = selectedText ? `> ${selectedText}` : '> '
+      break
+    case 'list':
+      insertText = selectedText ? `- ${selectedText}` : '- '
+      break
+    case 'ordered-list':
+      insertText = selectedText ? `1. ${selectedText}` : '1. '
+      break
+    case 'divider':
+      insertText = '\n---\n'
+      break
+    case 'table':
+      insertText = `| 表头1 | 表头2 | 表头3 |
+| --- | --- | --- |
+| 内容1 | 内容2 | 内容3 |
+| 内容4 | 内容5 | 内容6 |`
+      break
+  }
+  
+  const newContent = content.value.substring(0, start) + insertText + content.value.substring(end)
+  content.value = newContent
+  
+  nextTick(() => {
+    if (textarea) {
+      const newCursorPos = start + insertText.length
+      textarea.focus()
+      textarea.setSelectionRange(newCursorPos, newCursorPos)
+    }
+  })
+}
+
+const increaseFontSize = () => {
+  const currentIndex = fontSizes.indexOf(fontSize.value)
+  if (currentIndex < fontSizes.length - 1) {
+    fontSize.value = fontSizes[currentIndex + 1]
+  }
+}
+
+const decreaseFontSize = () => {
+  const currentIndex = fontSizes.indexOf(fontSize.value)
+  if (currentIndex > 0) {
+    fontSize.value = fontSizes[currentIndex - 1]
+  }
+}
+
 const focusTitle = () => {
   nextTick(() => {
     if (titleInputRef.value) {
@@ -455,15 +557,134 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div class="editor-toolbar">
-        <div class="toolbar-left">
+      <div class="markdown-toolbar">
+        <div class="toolbar-group">
+          <el-tooltip content="标题 H1" placement="top">
+            <el-button size="small" text @click="insertMarkdown('heading')">
+              <span class="toolbar-btn">H1</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="标题 H2" placement="top">
+            <el-button size="small" text @click="insertMarkdown('heading2')">
+              <span class="toolbar-btn">H2</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="标题 H3" placement="top">
+            <el-button size="small" text @click="insertMarkdown('heading3')">
+              <span class="toolbar-btn">H3</span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
+          <el-tooltip content="加粗 (Ctrl+B)" placement="top">
+            <el-button size="small" text @click="insertMarkdown('bold')">
+              <span class="toolbar-btn"><strong>B</strong></span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="斜体 (Ctrl+I)" placement="top">
+            <el-button size="small" text @click="insertMarkdown('italic')">
+              <span class="toolbar-btn"><em>I</em></span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
+          <el-tooltip content="无序列表" placement="top">
+            <el-button size="small" text @click="insertMarkdown('list')">
+              <span class="toolbar-btn">•</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="有序列表" placement="top">
+            <el-button size="small" text @click="insertMarkdown('ordered-list')">
+              <span class="toolbar-btn">1.</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="引用" placement="top">
+            <el-button size="small" text @click="insertMarkdown('quote')">
+              <span class="toolbar-btn">❝</span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
+          <el-tooltip content="链接" placement="top">
+            <el-button size="small" text @click="insertMarkdown('link')">
+              <span class="toolbar-btn">🔗</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="图片" placement="top">
+            <el-button size="small" text @click="insertMarkdown('image')">
+              <span class="toolbar-btn">🖼️</span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
+          <el-tooltip content="行内代码" placement="top">
+            <el-button size="small" text @click="insertMarkdown('code')">
+              <span class="toolbar-btn">`<code>`</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="代码块" placement="top">
+            <el-button size="small" text @click="insertMarkdown('code-block')">
+              <span class="toolbar-btn">```</span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
+          <el-tooltip content="分隔线" placement="top">
+            <el-button size="small" text @click="insertMarkdown('divider')">
+              <span class="toolbar-btn">—</span>
+            </el-button>
+          </el-tooltip>
+          <el-tooltip content="表格" placement="top">
+            <el-button size="small" text @click="insertMarkdown('table')">
+              <span class="toolbar-btn">📊</span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-spacer"></div>
+        
+        <div class="toolbar-group">
+          <el-tooltip content="减小字体" placement="top">
+            <el-button size="small" text @click="decreaseFontSize">
+              <span class="toolbar-btn">A-</span>
+            </el-button>
+          </el-tooltip>
+          <span class="font-size-display">{{ fontSize }}px</span>
+          <el-tooltip content="增大字体" placement="top">
+            <el-button size="small" text @click="increaseFontSize">
+              <span class="toolbar-btn">A+</span>
+            </el-button>
+          </el-tooltip>
+        </div>
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
           <el-radio-group v-model="viewMode" size="small">
             <el-radio-button value="edit">编辑</el-radio-button>
             <el-radio-button value="split">分栏</el-radio-button>
             <el-radio-button value="preview">预览</el-radio-button>
           </el-radio-group>
         </div>
-        <div class="toolbar-right">
+        
+        <div class="toolbar-divider"></div>
+        
+        <div class="toolbar-group">
           <el-button 
             v-if="isEditMode" 
             size="small" 
@@ -485,13 +706,22 @@ onUnmounted(() => {
             v-show="viewMode !== 'preview'"
           >
             <el-input
+              ref="contentTextareaRef"
               v-model="content"
               type="textarea"
-              placeholder="开始记录你的想法..."
+              placeholder="开始记录你的想法...
+
+支持 Markdown 语法：
+- 使用 # 表示标题
+- 使用 **文字** 表示加粗
+- 使用 *文字* 表示斜体
+- 使用 ``` 表示代码块
+- 使用 - 或 * 表示列表"
               :rows="12"
               maxlength="10000"
               show-word-limit
               class="content-textarea"
+              :style="{ fontSize: fontSize + 'px' }"
             />
           </div>
           
@@ -770,20 +1000,52 @@ onUnmounted(() => {
   font-size: 14px;
 }
 
-.editor-toolbar {
+.markdown-toolbar {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  padding: 12px 24px;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 24px;
   border-bottom: 1px solid var(--border-color);
   background: var(--bg-secondary);
 }
 
-.toolbar-left,
-.toolbar-right {
+.toolbar-group {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 2px;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-color);
+  margin: 0 8px;
+}
+
+.toolbar-spacer {
+  flex: 1;
+}
+
+.toolbar-btn {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-color);
+  padding: 4px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+
+.toolbar-btn:hover {
+  background: var(--hover-bg);
+}
+
+.font-size-display {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 0 4px;
+  min-width: 40px;
+  text-align: center;
 }
 
 .editor-body {
