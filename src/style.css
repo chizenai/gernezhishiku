@@ -571,25 +571,6 @@ p {
   clip: rect(1px, 1px, 1px, 1px);
 }
 
-.el-dialog {
-  border-radius: var(--radius-lg) !important;
-}
-
-.el-dialog__header {
-  padding: var(--spacing-lg) var(--spacing-xl) !important;
-  border-bottom: 1px solid var(--border-color);
-  margin: 0 !important;
-}
-
-.el-dialog__body {
-  padding: var(--spacing-xl) !important;
-}
-
-.el-dialog__footer {
-  padding: var(--spacing-lg) var(--spacing-xl) !important;
-  border-top: 1px solid var(--border-color);
-}
-
 .el-button {
   border-radius: var(--radius-md) !important;
   font-weight: 500;
@@ -648,28 +629,97 @@ p {
   border-radius: var(--radius-md) !important;
   border: none !important;
   box-shadow: var(--dropdown-shadow) !important;
+  color: #ffffff !important;
 }
 
 .el-message--success {
-  background: linear-gradient(135deg, rgba(103, 194, 58, 0.9), rgba(103, 194, 58, 0.8)) !important;
+  background: linear-gradient(135deg, #67c23a, #529b2e) !important;
 }
 
 .el-message--error {
-  background: linear-gradient(135deg, rgba(245, 108, 108, 0.9), rgba(245, 108, 108, 0.8)) !important;
+  background: linear-gradient(135deg, #f56c6c, #d03050) !important;
 }
 
 .el-message--warning {
-  background: linear-gradient(135deg, rgba(230, 162, 60, 0.9), rgba(230, 162, 60, 0.8)) !important;
+  background: linear-gradient(135deg, #e6a23c, #cf9235) !important;
 }
 
 .el-message--info {
-  background: linear-gradient(135deg, rgba(144, 147, 153, 0.9), rgba(144, 147, 153, 0.8)) !important;
+  background: linear-gradient(135deg, #909399, #6b7280) !important;
+}
+
+.el-message .el-message__content {
+  color: #ffffff !important;
+}
+
+.el-message .el-icon {
+  color: #ffffff !important;
 }
 
 .el-message-box {
   border-radius: var(--radius-lg) !important;
   border: none !important;
   box-shadow: var(--modal-shadow) !important;
+  background: var(--dropdown-bg) !important;
+}
+
+.el-message-box__title {
+  color: var(--text-color) !important;
+}
+
+.el-message-box__content {
+  color: var(--text-secondary) !important;
+}
+
+.el-message-box__message {
+  color: var(--text-secondary) !important;
+}
+
+.el-dialog {
+  border-radius: var(--radius-lg) !important;
+  background: var(--dropdown-bg) !important;
+}
+
+.el-dialog__header {
+  padding: var(--spacing-lg) var(--spacing-xl) !important;
+  border-bottom: 1px solid var(--border-color);
+  margin: 0 !important;
+}
+
+.el-dialog__title {
+  color: var(--text-color) !important;
+}
+
+.el-dialog__body {
+  padding: var(--spacing-xl) !important;
+  color: var(--text-color) !important;
+}
+
+.el-dialog__footer {
+  padding: var(--spacing-lg) var(--spacing-xl) !important;
+  border-top: 1px solid var(--border-color);
+}
+
+.v-enter-active,
+.v-leave-active {
+  transition: all var(--transition-normal);
+}
+
+.v-enter-from,
+.v-leave-to {
+  opacity: 0;
+}
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity var(--transition-normal), transform var(--transition-normal);
+  background: var(--bg-color);
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateY(10px);
 }
 
 @media (max-width: 768px) {
