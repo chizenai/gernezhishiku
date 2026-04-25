@@ -278,8 +278,7 @@ onUnmounted(() => {
   position: relative;
   cursor: pointer;
   opacity: 1;
-  transform: translateY(0);
-  will-change: transform;
+  overflow: visible;
 }
 
 .card-inner {
@@ -293,8 +292,7 @@ onUnmounted(() => {
   flex-direction: column;
   position: relative;
   overflow: hidden;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
-  will-change: transform, box-shadow;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card-inner::before {
@@ -308,7 +306,7 @@ onUnmounted(() => {
   opacity: 0;
   transform: scaleX(0);
   transform-origin: left;
-  transition: opacity 0.15s ease, transform 0.15s ease;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .is-hovered .card-inner::before {
@@ -318,12 +316,12 @@ onUnmounted(() => {
 
 .is-hovered .card-inner {
   border-color: var(--primary-color);
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
 .is-pinned .card-inner {
   border-color: var(--primary-color);
+  box-shadow: 0 4px 16px rgba(64, 158, 255, 0.15);
 }
 
 .card-header {
