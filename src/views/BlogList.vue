@@ -4,6 +4,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { useBlogStore } from '../stores/blogStore'
 import { useAuthStore } from '../stores/authStore'
 import { ElMessage } from 'element-plus'
+import { Search, View, ChatDotRound, Star } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()

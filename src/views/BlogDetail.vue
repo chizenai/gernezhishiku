@@ -5,6 +5,7 @@ import { useBlogStore } from '../stores/blogStore'
 import { useCommentStore } from '../stores/commentStore'
 import { useAuthStore } from '../stores/authStore'
 import { ElMessage } from 'element-plus'
+import { ArrowLeft, View, ChatDotRound, Star, ChatLineRound } from '@element-plus/icons-vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -18,6 +19,18 @@ const isLoading = computed(() => blogStore.isLoading || commentStore.isLoading)
 const isVisitorLoggedIn = computed(() => authStore.isVisitorLoggedIn)
 const isLoggedIn = computed(() => authStore.isLoggedIn)
 const displayName = computed(() => authStore.displayName)
+
+const getAvatarColor = (name) => {
+  const colors = [
+    '#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#909399',
+    '#00BFFF', '#32CD32', '#FF6347', '#9370DB', '#20B2AA'
+  ]
+  let hash = 0
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash)
+  }
+  return colors[Math.abs(hash) % colors.length]
+}
 
 const replyTo = ref(null)
 const newComment = ref('')
@@ -285,20 +298,6 @@ watch(
     </div>
   </div>
 </template>
-
-<script>
-const getAvatarColor = (name) => {
-  const colors = [
-    '#409EFF', '#67C23A', '#E6A23C', '#F56C6C', '#909399',
-    '#00BFFF', '#32CD32', '#FF6347', '#9370DB', '#20B2AA'
-  ]
-  let hash = 0
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  }
-  return colors[Math.abs(hash) % colors.length]
-}
-</script>
 
 <style scoped>
 .blog-detail-view {

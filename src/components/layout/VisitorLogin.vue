@@ -1,7 +1,8 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { useAuthStore } from '../stores/authStore'
+import { useAuthStore } from '../../stores/authStore'
 import { ElMessage } from 'element-plus'
+import { User, Lock, Message, Link } from '@element-plus/icons-vue'
 
 const props = defineProps({
   visible: {
@@ -139,7 +140,7 @@ const toggleMode = () => {
           <el-input
             v-model="loginForm.nickname"
             placeholder="请输入昵称"
-            prefix-icon="User"
+            :prefix-icon="User"
           />
         </el-form-item>
         <el-form-item label="密码">
@@ -147,7 +148,7 @@ const toggleMode = () => {
             v-model="loginForm.password"
             type="password"
             placeholder="请输入密码"
-            prefix-icon="Lock"
+            :prefix-icon="Lock"
             show-password
             @keyup.enter="handleLogin"
           />
@@ -164,7 +165,7 @@ const toggleMode = () => {
           <el-input
             v-model="registerForm.nickname"
             placeholder="请输入昵称"
-            prefix-icon="User"
+            :prefix-icon="User"
           />
         </el-form-item>
         <el-form-item label="邮箱">
@@ -172,7 +173,7 @@ const toggleMode = () => {
             v-model="registerForm.email"
             type="email"
             placeholder="请输入邮箱（选填）"
-            prefix-icon="Message"
+            :prefix-icon="Message"
           />
         </el-form-item>
         <el-form-item label="密码">
@@ -180,7 +181,7 @@ const toggleMode = () => {
             v-model="registerForm.password"
             type="password"
             placeholder="请输入密码（至少6位）"
-            prefix-icon="Lock"
+            :prefix-icon="Lock"
             show-password
           />
         </el-form-item>
@@ -189,7 +190,7 @@ const toggleMode = () => {
             v-model="registerForm.confirmPassword"
             type="password"
             placeholder="请再次输入密码"
-            prefix-icon="Lock"
+            :prefix-icon="Lock"
             show-password
             @keyup.enter="handleRegister"
           />
@@ -198,7 +199,7 @@ const toggleMode = () => {
           <el-input
             v-model="registerForm.website"
             placeholder="请输入个人网站（选填）"
-            prefix-icon="Link"
+            :prefix-icon="Link"
           />
         </el-form-item>
         <el-form-item>
