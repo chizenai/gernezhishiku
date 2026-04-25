@@ -32,6 +32,26 @@ export const noteApi = {
   
   reorderNotes(noteIds) {
     return apiClient.post('/notes/reorder', { noteIds })
+  },
+  
+  getVersions(noteId) {
+    return apiClient.get(`/notes/${noteId}/versions`)
+  },
+  
+  getVersion(noteId, versionId) {
+    return apiClient.get(`/notes/${noteId}/versions/${versionId}`)
+  },
+  
+  restoreVersion(noteId, versionId) {
+    return apiClient.post(`/notes/${noteId}/versions/${versionId}/restore`)
+  },
+  
+  saveDraft(noteId, data) {
+    return apiClient.post(`/notes/${noteId}/versions/draft`, data)
+  },
+  
+  getLatestDraft(noteId) {
+    return apiClient.get(`/notes/${noteId}/versions/draft/latest`)
   }
 }
 

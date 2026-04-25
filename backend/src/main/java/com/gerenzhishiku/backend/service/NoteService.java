@@ -1,6 +1,7 @@
 package com.gerenzhishiku.backend.service;
 
 import com.gerenzhishiku.backend.entity.Note;
+import com.gerenzhishiku.backend.entity.NoteVersion;
 import com.gerenzhishiku.backend.entity.Tag;
 import com.gerenzhishiku.backend.entity.User;
 import com.gerenzhishiku.backend.repository.NoteRepository;
@@ -17,6 +18,7 @@ import java.util.Optional;
 public class NoteService {
     private final NoteRepository noteRepository;
     private final TagRepository tagRepository;
+    private final NoteVersionService noteVersionService;
     
     public List<Note> getAllNotes(User user) {
         return noteRepository.findByUserOrderByIsPinnedDescSortOrderAscCreatedAtDesc(user);
@@ -60,7 +62,10 @@ public class NoteService {
             note.setTags(tags);
         }
         
-        return noteRepository.save(note);
+        Note savedNote = noteRepository.save(note);
+        noteVersionService.saveVersion(savedNote, false);
+        
+        return savedNote;
     }
     
     @Transactional
@@ -77,13 +82,17 @@ public class NoteService {
                 note.setTags(tags);
             }
             
-            return noteRepository.save(note);
+            Note savedNote = noteRepository.save(note);
+            noteVersionService.saveVersion(savedNote, false);
+            
+            return savedNote;
         });
     }
     
     @Transactional
     public boolean deleteNote(User user, Long id) {
         return noteRepository.findByIdAndUser(id, user).map(note -> {
+            noteVersionService.deleteAllVersions(note);
             noteRepository.delete(note);
             return true;
         }).orElse(false);

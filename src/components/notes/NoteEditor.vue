@@ -1,6 +1,14 @@
 <script setup>
-import { ref, computed, watch, onMounted, nextTick, h } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, computed, watch, onMounted, onUnmounted, nextTick, h } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import MarkdownIt from 'markdown-it'
+import { noteApi } from '../../api/note'
+
+const md = new MarkdownIt({
+  html: true,
+  linkify: true,
+  typographer: true
+})
 
 const TagIcon = () => h('svg', {
   xmlns: 'http://www.w3.org/2000/svg',
@@ -96,6 +104,18 @@ const content = ref('')
 const selectedTags = ref([])
 const isEditMode = ref(false)
 const titleInputRef = ref(null)
+const viewMode = ref('split')
+
+const versions = ref([])
+const isVersionPanelVisible = ref(false)
+const selectedVersion = ref(null)
+const isCompareMode = ref(false)
+const compareVersion = ref(null)
+const autoSaveTimer = ref(null)
+const lastAutoSaveTime = ref(null)
+const isAutoSaving = ref(false)
+const originalTitle = ref('')
+const originalContent = ref('')
 
 const dialogVisible = computed({
   get: () => props.visible,
@@ -118,18 +138,194 @@ const wordCount = computed(() => {
   return content.value.length
 })
 
+const renderedContent = computed(() => {
+  return md.render(content.value || '')
+})
+
+const selectedVersionContent = computed(() => {
+  if (selectedVersion.value) {
+    return md.render(selectedVersion.value.content || '')
+  }
+  return ''
+})
+
+const compareVersionContent = computed(() => {
+  if (compareVersion.value) {
+    return md.render(compareVersion.value.content || '')
+  }
+  return ''
+})
+
+const hasUnsavedChanges = computed(() => {
+  return (
+    title.value !== originalTitle.value ||
+    content.value !== originalContent.value
+  )
+})
+
 const initEditor = () => {
   if (props.note && props.note.id) {
     isEditMode.value = true
     title.value = props.note.title || ''
     content.value = props.note.content || ''
+    originalTitle.value = props.note.title || ''
+    originalContent.value = props.note.content || ''
     selectedTags.value = [...(props.note.tags || [])]
+    loadVersions()
+    startAutoSave()
   } else {
     isEditMode.value = false
     title.value = ''
     content.value = ''
+    originalTitle.value = ''
+    originalContent.value = ''
     selectedTags.value = []
+    versions.value = []
+    stopAutoSave()
   }
+  
+  isVersionPanelVisible.value = false
+  selectedVersion.value = null
+  isCompareMode.value = false
+  compareVersion.value = null
+}
+
+const loadVersions = async () => {
+  if (!props.note || !props.note.id) return
+  
+  try {
+    const response = await noteApi.getVersions(props.note.id)
+    versions.value = response || []
+  } catch (e) {
+    console.error('Failed to load versions:', e)
+  }
+}
+
+const startAutoSave = () => {
+  stopAutoSave()
+  
+  if (!props.note || !props.note.id) return
+  
+  autoSaveTimer.value = setInterval(async () => {
+    if (!hasUnsavedChanges.value) return
+    
+    await saveDraft()
+  }, 30 * 60 * 1000)
+}
+
+const stopAutoSave = () => {
+  if (autoSaveTimer.value) {
+    clearInterval(autoSaveTimer.value)
+    autoSaveTimer.value = null
+  }
+}
+
+const saveDraft = async () => {
+  if (!props.note || !props.note.id) return
+  
+  isAutoSaving.value = true
+  try {
+    await noteApi.saveDraft(props.note.id, {
+      title: title.value,
+      content: content.value
+    })
+    lastAutoSaveTime.value = new Date()
+    ElMessage.success('草稿已自动保存')
+    await loadVersions()
+  } catch (e) {
+    console.error('Failed to save draft:', e)
+    ElMessage.error('自动保存失败')
+  } finally {
+    isAutoSaving.value = false
+  }
+}
+
+const toggleVersionPanel = () => {
+  isVersionPanelVisible.value = !isVersionPanelVisible.value
+  if (isVersionPanelVisible.value) {
+    loadVersions()
+  }
+}
+
+const selectVersion = (version) => {
+  if (isCompareMode.value) {
+    if (!selectedVersion.value) {
+      selectedVersion.value = version
+    } else if (!compareVersion.value && selectedVersion.value.id !== version.id) {
+      compareVersion.value = version
+    }
+  } else {
+    selectedVersion.value = version
+    compareVersion.value = null
+  }
+}
+
+const restoreVersion = async (version) => {
+  if (!props.note || !props.note.id) return
+  
+  try {
+    await ElMessageBox.confirm(
+      `确定要恢复到版本 ${version.versionNumber} 吗？当前未保存的更改将丢失。`,
+      '恢复版本',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    )
+    
+    const response = await noteApi.restoreVersion(props.note.id, version.id)
+    
+    if (response) {
+      title.value = response.title || ''
+      content.value = response.content || ''
+      originalTitle.value = response.title || ''
+      originalContent.value = response.content || ''
+      
+      ElMessage.success('版本已恢复')
+      await loadVersions()
+      
+      selectedVersion.value = null
+      isCompareMode.value = false
+      compareVersion.value = null
+    }
+  } catch (e) {
+    if (e !== 'cancel') {
+      console.error('Failed to restore version:', e)
+      ElMessage.error('恢复版本失败')
+    }
+  }
+}
+
+const toggleCompareMode = () => {
+  isCompareMode.value = !isCompareMode.value
+  if (!isCompareMode.value) {
+    compareVersion.value = null
+  }
+}
+
+const clearCompareSelection = () => {
+  selectedVersion.value = null
+  compareVersion.value = null
+}
+
+const formatVersionTime = (date) => {
+  if (!date) return ''
+  const d = new Date(date)
+  return d.toLocaleString('zh-CN', {
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
+
+const getVersionTypeLabel = (version) => {
+  if (version.isDraft) {
+    return '草稿'
+  }
+  return '版本'
 }
 
 const focusTitle = () => {
@@ -179,6 +375,12 @@ watch(() => props.visible, (newValue) => {
   if (newValue) {
     initEditor()
     focusTitle()
+  } else {
+    stopAutoSave()
+    isVersionPanelVisible.value = false
+    selectedVersion.value = null
+    isCompareMode.value = false
+    compareVersion.value = null
   }
 })
 
@@ -190,6 +392,11 @@ watch(() => props.note, () => {
 
 onMounted(() => {
   window.addEventListener('keydown', handleKeydown)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
+  stopAutoSave()
 })
 </script>
 
@@ -248,16 +455,171 @@ onMounted(() => {
         </div>
       </div>
 
-      <div class="editor-body">
-        <el-input
-          v-model="content"
-          type="textarea"
-          placeholder="开始记录你的想法..."
-          :rows="12"
-          maxlength="10000"
-          show-word-limit
-          class="content-textarea"
-        />
+      <div class="editor-toolbar">
+        <div class="toolbar-left">
+          <el-radio-group v-model="viewMode" size="small">
+            <el-radio-button value="edit">编辑</el-radio-button>
+            <el-radio-button value="split">分栏</el-radio-button>
+            <el-radio-button value="preview">预览</el-radio-button>
+          </el-radio-group>
+        </div>
+        <div class="toolbar-right">
+          <el-button 
+            v-if="isEditMode" 
+            size="small" 
+            :type="isVersionPanelVisible ? 'primary' : 'default'"
+            @click="toggleVersionPanel"
+            :loading="isAutoSaving"
+          >
+            <span v-if="isAutoSaving">保存中...</span>
+            <span v-else>版本历史</span>
+          </el-button>
+        </div>
+      </div>
+
+      <div class="editor-body" :class="{ 'with-version-panel': isVersionPanelVisible }">
+        <div class="main-content-area">
+          <div 
+            class="editor-section"
+            :class="{ 'full-width': viewMode === 'edit' }"
+            v-show="viewMode !== 'preview'"
+          >
+            <el-input
+              v-model="content"
+              type="textarea"
+              placeholder="开始记录你的想法..."
+              :rows="12"
+              maxlength="10000"
+              show-word-limit
+              class="content-textarea"
+            />
+          </div>
+          
+          <div 
+            class="preview-section"
+            :class="{ 'full-width': viewMode === 'preview' }"
+            v-show="viewMode !== 'edit'"
+          >
+            <div class="markdown-preview" v-html="renderedContent"></div>
+          </div>
+        </div>
+        
+        <div 
+          class="version-panel"
+          v-show="isVersionPanelVisible"
+        >
+          <div class="version-panel-header">
+            <h3 class="panel-title">版本历史</h3>
+            <div class="panel-actions">
+              <el-button 
+                size="small" 
+                :type="isCompareMode ? 'primary' : 'default'"
+                @click="toggleCompareMode"
+              >
+                {{ isCompareMode ? '退出对比' : '对比版本' }}
+              </el-button>
+              <el-button 
+                v-if="isCompareMode && (selectedVersion || compareVersion)"
+                size="small"
+                @click="clearCompareSelection"
+              >
+                清除选择
+              </el-button>
+            </div>
+          </div>
+          
+          <div class="version-list">
+            <div 
+              v-for="version in versions" 
+              :key="version.id"
+              class="version-item"
+              :class="{ 
+                'selected': selectedVersion?.id === version.id,
+                'compare-selected': compareVersion?.id === version.id,
+                'draft': version.isDraft
+              }"
+              @click="selectVersion(version)"
+            >
+              <div class="version-info">
+                <div class="version-header">
+                  <span class="version-number">
+                    {{ getVersionTypeLabel(version) }} {{ version.versionNumber }}
+                  </span>
+                  <el-tag 
+                    v-if="version.isDraft" 
+                    size="small" 
+                    type="warning"
+                  >
+                    草稿
+                  </el-tag>
+                </div>
+                <div class="version-time">
+                  {{ formatVersionTime(version.createdAt) }}
+                </div>
+                <div class="version-title" v-if="version.title">
+                  {{ version.title }}
+                </div>
+              </div>
+              <div class="version-actions" v-if="!isCompareMode">
+                <el-button 
+                  size="small" 
+                  type="primary" 
+                  @click.stop="restoreVersion(version)"
+                >
+                  恢复
+                </el-button>
+              </div>
+            </div>
+            
+            <div v-if="versions.length === 0" class="no-versions">
+              <span class="no-versions-icon">📋</span>
+              <span class="no-versions-text">暂无版本记录</span>
+            </div>
+          </div>
+          
+          <div class="version-preview" v-if="selectedVersion && !isCompareMode">
+            <div class="version-preview-header">
+              <h4 class="preview-title">
+                预览: {{ getVersionTypeLabel(selectedVersion) }} {{ selectedVersion.versionNumber }}
+              </h4>
+            </div>
+            <div class="version-preview-content">
+              <div class="markdown-preview" v-html="selectedVersionContent"></div>
+            </div>
+          </div>
+          
+          <div class="version-compare" v-if="isCompareMode && selectedVersion && compareVersion">
+            <div class="compare-header">
+              <div class="compare-title-left">
+                <h4>{{ getVersionTypeLabel(selectedVersion) }} {{ selectedVersion.versionNumber }}</h4>
+                <span class="compare-time">{{ formatVersionTime(selectedVersion.createdAt) }}</span>
+              </div>
+              <div class="compare-divider">VS</div>
+              <div class="compare-title-right">
+                <h4>{{ getVersionTypeLabel(compareVersion) }} {{ compareVersion.versionNumber }}</h4>
+                <span class="compare-time">{{ formatVersionTime(compareVersion.createdAt) }}</span>
+              </div>
+            </div>
+            <div class="compare-content">
+              <div class="compare-section">
+                <div class="markdown-preview" v-html="selectedVersionContent"></div>
+              </div>
+              <div class="compare-divider-vertical"></div>
+              <div class="compare-section">
+                <div class="markdown-preview" v-html="compareVersionContent"></div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="compare-hint" v-if="isCompareMode && (!selectedVersion || !compareVersion)">
+            <span v-if="!selectedVersion && !compareVersion">
+              请选择两个版本进行对比
+            </span>
+            <span v-else-if="selectedVersion && !compareVersion">
+              已选择第一个版本，请选择第二个版本
+            </span>
+          </div>
+        </div>
       </div>
 
       <div class="editor-footer">
@@ -408,10 +770,268 @@ onMounted(() => {
   font-size: 14px;
 }
 
+.editor-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .editor-body {
+  flex: 1;
+  padding: 0;
+  overflow-y: auto;
+  display: flex;
+}
+
+.editor-body.with-version-panel {
+  display: flex;
+}
+
+.main-content-area {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.editor-section {
+  flex: 1;
+  padding: 24px;
+  border-right: 1px solid var(--border-color);
+  overflow-y: auto;
+}
+
+.preview-section {
   flex: 1;
   padding: 24px;
   overflow-y: auto;
+}
+
+.version-panel {
+  width: 400px;
+  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-secondary);
+}
+
+.version-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.panel-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-color);
+}
+
+.panel-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.version-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 12px;
+}
+
+.version-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--bg-color);
+  border: 1px solid transparent;
+}
+
+.version-item:hover {
+  background: var(--hover-bg);
+}
+
+.version-item.selected {
+  background: var(--primary-bg);
+  border-color: var(--primary-color);
+}
+
+.version-item.compare-selected {
+  background: rgba(245, 108, 108, 0.1);
+  border-color: var(--danger-color);
+}
+
+.version-item.draft {
+  background: rgba(230, 162, 60, 0.05);
+}
+
+.version-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.version-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.version-number {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-color);
+}
+
+.version-time {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.version-title {
+  font-size: 13px;
+  color: var(--text-color);
+  opacity: 0.8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.version-actions {
+  margin-left: 12px;
+}
+
+.no-versions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+}
+
+.no-versions-icon {
+  font-size: 32px;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.no-versions-text {
+  font-size: 14px;
+}
+
+.version-preview {
+  display: flex;
+  flex-direction: column;
+  max-height: 300px;
+  border-top: 1px solid var(--border-color);
+}
+
+.version-preview-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.preview-title {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0;
+  color: var(--text-color);
+}
+
+.version-preview-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.version-compare {
+  display: flex;
+  flex-direction: column;
+  max-height: 400px;
+  border-top: 1px solid var(--border-color);
+}
+
+.compare-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.compare-title-left,
+.compare-title-right {
+  flex: 1;
+  text-align: center;
+}
+
+.compare-title-left h4,
+.compare-title-right h4 {
+  font-size: 14px;
+  font-weight: 600;
+  margin: 0 0 4px 0;
+  color: var(--text-color);
+}
+
+.compare-time {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.compare-divider {
+  padding: 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--primary-color);
+}
+
+.compare-content {
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.compare-section {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+.compare-divider-vertical {
+  width: 1px;
+  background: var(--border-color);
+}
+
+.compare-hint {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.editor-section.full-width,
+.preview-section.full-width {
+  border-right: none;
+  flex: 1 1 100%;
 }
 
 .content-textarea :deep(.el-textarea__inner) {
@@ -422,10 +1042,127 @@ onMounted(() => {
   font-size: 15px;
   line-height: 1.8;
   padding: 0;
+  height: 100%;
+  min-height: 300px;
 }
 
 .content-textarea :deep(.el-textarea__inner::placeholder) {
   color: var(--text-secondary);
+}
+
+.markdown-preview {
+  font-size: 15px;
+  line-height: 1.8;
+  color: var(--text-color);
+}
+
+.markdown-preview h1,
+.markdown-preview h2,
+.markdown-preview h3,
+.markdown-preview h4,
+.markdown-preview h5,
+.markdown-preview h6 {
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.markdown-preview h1 {
+  font-size: 2em;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.3em;
+}
+
+.markdown-preview h2 {
+  font-size: 1.5em;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 0.3em;
+}
+
+.markdown-preview h3 {
+  font-size: 1.25em;
+}
+
+.markdown-preview p {
+  margin: 1em 0;
+}
+
+.markdown-preview ul,
+.markdown-preview ol {
+  margin: 1em 0;
+  padding-left: 2em;
+}
+
+.markdown-preview li {
+  margin: 0.5em 0;
+}
+
+.markdown-preview blockquote {
+  margin: 1em 0;
+  padding: 0.5em 1em;
+  border-left: 4px solid var(--primary-color);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.markdown-preview pre {
+  margin: 1em 0;
+  padding: 1em;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  overflow-x: auto;
+}
+
+.markdown-preview code {
+  font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+  font-size: 0.9em;
+  background: var(--bg-secondary);
+  padding: 0.2em 0.4em;
+  border-radius: 4px;
+}
+
+.markdown-preview pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.markdown-preview table {
+  width: 100%;
+  margin: 1em 0;
+  border-collapse: collapse;
+}
+
+.markdown-preview th,
+.markdown-preview td {
+  border: 1px solid var(--border-color);
+  padding: 0.5em 1em;
+  text-align: left;
+}
+
+.markdown-preview th {
+  background: var(--bg-secondary);
+  font-weight: 600;
+}
+
+.markdown-preview hr {
+  margin: 2em 0;
+  border: none;
+  border-top: 1px solid var(--border-color);
+}
+
+.markdown-preview a {
+  color: var(--primary-color);
+  text-decoration: none;
+}
+
+.markdown-preview a:hover {
+  text-decoration: underline;
+}
+
+.markdown-preview img {
+  max-width: 100%;
+  border-radius: 8px;
 }
 
 .editor-footer {

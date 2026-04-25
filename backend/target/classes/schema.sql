@@ -54,6 +54,23 @@ CREATE TABLE IF NOT EXISTS note_tags (
 
 CREATE INDEX IF NOT EXISTS idx_note_tags_tag_id ON note_tags(tag_id);
 
+-- 笔记版本历史表
+CREATE TABLE IF NOT EXISTS note_versions (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    note_id BIGINT NOT NULL,
+    title VARCHAR(200) NOT NULL,
+    content TEXT,
+    version_number INT NOT NULL,
+    is_draft BOOLEAN DEFAULT FALSE,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (note_id) REFERENCES notes(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_note_versions_note_id ON note_versions(note_id);
+CREATE INDEX IF NOT EXISTS idx_note_versions_version ON note_versions(note_id, version_number DESC);
+CREATE INDEX IF NOT EXISTS idx_note_versions_draft ON note_versions(note_id, is_draft);
+CREATE INDEX IF NOT EXISTS idx_note_versions_created ON note_versions(note_id, created_at DESC);
+
 -- 游客表
 CREATE TABLE IF NOT EXISTS visitors (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,

@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, provide, ref } from 'vue'
+import { onMounted, onUnmounted, provide, ref } from 'vue'
 import { useThemeStore } from './stores/themeStore'
 import { useTagsStore } from './stores/tagsStore'
 import { useNotesStore } from './stores/notesStore'
@@ -7,6 +7,9 @@ import { useAuthStore } from './stores/authStore'
 import Sidebar from './components/layout/Sidebar.vue'
 import Navbar from './components/layout/Navbar.vue'
 import ContextMenu from './components/common/ContextMenu.vue'
+import CommandPalette from './components/common/CommandPalette.vue'
+import NoteEditor from './components/notes/NoteEditor.vue'
+import { ElMessage } from 'element-plus'
 
 const themeStore = useThemeStore()
 const tagsStore = useTagsStore()
@@ -16,6 +19,9 @@ const authStore = useAuthStore()
 const isSidebarCollapsed = ref(false)
 const searchQuery = ref('')
 const selectedTagId = ref(null)
+const isCommandPaletteVisible = ref(false)
+const isNoteEditorVisible = ref(false)
+const editingNote = ref(null)
 
 const isLoading = ref(true)
 const loadingProgress = ref(0)
@@ -38,6 +44,96 @@ const handleAllNotes = () => {
   searchQuery.value = ''
 }
 
+const openCommandPalette = () => {
+  isCommandPaletteVisible.value = true
+}
+
+const closeCommandPalette = () => {
+  isCommandPaletteVisible.value = false
+}
+
+const handleCreateNote = () => {
+  closeCommandPalette()
+  editingNote.value = null
+  isNoteEditorVisible.value = true
+}
+
+const handleEditNote = (note) => {
+  closeCommandPalette()
+  editingNote.value = { ...note }
+  isNoteEditorVisible.value = true
+}
+
+const handleCommandSearch = (query) => {
+  searchQuery.value = query
+}
+
+const handleCommandSelectTag = (tagId) => {
+  selectedTagId.value = tagId
+  searchQuery.value = ''
+}
+
+const switchTagByIndex = (index) => {
+  const tags = tagsStore.getTags
+  if (index < tags.length) {
+    handleCommandSelectTag(tags[index].id)
+  } else if (index === 0 && tags.length === 0) {
+    handleAllNotes()
+  }
+}
+
+const handleGlobalKeydown = (event) => {
+  const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0
+  const ctrlKey = isMac ? event.metaKey : event.ctrlKey
+  
+  if (ctrlKey && event.key.toLowerCase() === 'n') {
+    event.preventDefault()
+    handleCreateNote()
+  }
+  
+  if (ctrlKey && event.key.toLowerCase() === 'f') {
+    event.preventDefault()
+    document.querySelector('.search-input input')?.focus()
+  }
+  
+  if (ctrlKey && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    openCommandPalette()
+  }
+  
+  if (ctrlKey && event.shiftKey && event.key.toLowerCase() === 'p') {
+    event.preventDefault()
+    openCommandPalette()
+  }
+  
+  if (ctrlKey && event.key >= '1' && event.key <= '9') {
+    event.preventDefault()
+    const index = parseInt(event.key) - 1
+    switchTagByIndex(index)
+  }
+}
+
+const handleNoteEditorSave = async (noteData) => {
+  try {
+    if (editingNote.value && editingNote.value.id) {
+      await notesStore.updateNote(editingNote.value.id, noteData)
+      ElMessage.success('笔记已更新')
+    } else {
+      await notesStore.addNote(noteData)
+      ElMessage.success('笔记已创建')
+    }
+    isNoteEditorVisible.value = false
+    editingNote.value = null
+  } catch (e) {
+    ElMessage.error(e.message || '保存失败')
+  }
+}
+
+const handleNoteEditorCancel = () => {
+  isNoteEditorVisible.value = false
+  editingNote.value = null
+}
+
 onMounted(async () => {
   themeStore.initTheme()
   
@@ -47,6 +143,9 @@ onMounted(async () => {
   // 获取标签和笔记数据
   await tagsStore.fetchTags()
   await notesStore.fetchNotes()
+  
+  // 添加全局键盘快捷键
+  window.addEventListener('keydown', handleGlobalKeydown)
   
   let progress = 0
   const interval = setInterval(() => {
@@ -60,6 +159,10 @@ onMounted(async () => {
     }
     loadingProgress.value = progress
   }, 100)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleGlobalKeydown)
 })
 
 provide('searchQuery', searchQuery)
@@ -109,6 +212,22 @@ provide('themeStore', themeStore)
     </div>
 
     <ContextMenu />
+    
+    <CommandPalette
+      v-model:visible="isCommandPaletteVisible"
+      @create-note="handleCreateNote"
+      @edit-note="handleEditNote"
+      @search="handleCommandSearch"
+      @select-tag="handleCommandSelectTag"
+    />
+    
+    <NoteEditor
+      v-model:visible="isNoteEditorVisible"
+      :note="editingNote"
+      :tags="tagsStore.getTags"
+      @save="handleNoteEditorSave"
+      @cancel="handleNoteEditorCancel"
+    />
   </div>
 </template>
 
