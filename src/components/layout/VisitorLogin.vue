@@ -14,6 +14,7 @@ const emit = defineEmits(['update:visible', 'close'])
 
 const authStore = useAuthStore()
 
+const dialogVisible = ref(props.visible)
 const isRegister = ref(false)
 const loginForm = ref({
   nickname: '',
@@ -30,12 +31,20 @@ const registerForm = ref({
 const isLoading = computed(() => authStore.isLoading)
 
 const watchVisible = (val) => {
+  dialogVisible.value = val
   if (val) {
     resetForms()
   }
 }
 
 watch(() => props.visible, watchVisible, { immediate: true })
+
+watch(dialogVisible, (val) => {
+  emit('update:visible', val)
+  if (!val) {
+    emit('close')
+  }
+})
 
 const resetForms = () => {
   isRegister.value = false
@@ -45,8 +54,7 @@ const resetForms = () => {
 }
 
 const closeDialog = () => {
-  emit('update:visible', false)
-  emit('close')
+  dialogVisible.value = false
 }
 
 const handleLogin = async () => {
@@ -109,7 +117,7 @@ const toggleMode = () => {
 
 <template>
   <el-dialog
-    v-model="visible"
+    v-model="dialogVisible"
     :title="isRegister ? '注册账号' : '游客登录'"
     width="400px"
     :close-on-click-modal="false"
