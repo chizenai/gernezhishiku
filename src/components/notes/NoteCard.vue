@@ -277,20 +277,9 @@ onUnmounted(() => {
 .note-card {
   position: relative;
   cursor: pointer;
-  animation: cardEnter 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
-  transform-style: preserve-3d;
-  perspective: 1000px;
-}
-
-@keyframes cardEnter {
-  from {
-    opacity: 0;
-    transform: translateY(30px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+  opacity: 1;
+  transform: translateY(0);
+  will-change: transform;
 }
 
 .card-inner {
@@ -302,9 +291,10 @@ onUnmounted(() => {
   min-height: 200px;
   display: flex;
   flex-direction: column;
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
   overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+  will-change: transform, box-shadow;
 }
 
 .card-inner::before {
@@ -313,12 +303,12 @@ onUnmounted(() => {
   top: 0;
   left: 0;
   right: 0;
-  height: 3px;
+  height: 2px;
   background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
   opacity: 0;
-  transition: opacity 0.3s ease;
   transform: scaleX(0);
   transform-origin: left;
+  transition: opacity 0.15s ease, transform 0.15s ease;
 }
 
 .is-hovered .card-inner::before {
@@ -328,13 +318,12 @@ onUnmounted(() => {
 
 .is-hovered .card-inner {
   border-color: var(--primary-color);
-  box-shadow: var(--card-shadow);
-  transform: translateY(-4px) scale(1.02);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .is-pinned .card-inner {
   border-color: var(--primary-color);
-  box-shadow: 0 4px 12px rgba(64, 158, 255, 0.1);
 }
 
 .card-header {
@@ -353,7 +342,7 @@ onUnmounted(() => {
   cursor: grab;
   color: var(--text-secondary);
   opacity: 0;
-  transition: all 0.2s ease;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
   border-radius: 4px;
 }
 
@@ -389,7 +378,7 @@ onUnmounted(() => {
   justify-content: center;
   border-radius: 6px;
   color: var(--text-secondary);
-  transition: all 0.2s ease;
+  transition: opacity 0.15s ease, color 0.15s ease, background 0.15s ease;
   opacity: 0.8;
 }
 
@@ -537,10 +526,6 @@ onUnmounted(() => {
   .note-preview {
     font-size: 13px;
     -webkit-line-clamp: 2;
-  }
-  
-  .is-hovered .card-inner {
-    transform: translateY(-2px) scale(1.01);
   }
   
   .header-actions {

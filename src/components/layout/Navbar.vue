@@ -80,8 +80,7 @@ const isScrolled = computed(() => scrollTop.value > 50)
 
 const navbarStyle = computed(() => ({
   background: isScrolled.value ? 'var(--navbar-bg-blur)' : 'var(--navbar-bg)',
-  boxShadow: isScrolled.value ? 'var(--navbar-shadow)' : 'none',
-  backdropFilter: isScrolled.value ? 'blur(12px)' : 'none'
+  boxShadow: isScrolled.value ? 'var(--navbar-shadow)' : 'none'
 }))
 
 const handleScroll = () => {
@@ -325,7 +324,7 @@ watch(() => themeStore.themeName, () => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  transition: all 0.3s ease;
+  transition: box-shadow 0.2s ease, background 0.2s ease;
   position: sticky;
   top: 0;
   z-index: 50;
@@ -350,7 +349,7 @@ watch(() => themeStore.themeName, () => {
   justify-content: center;
   border-radius: 8px;
   color: var(--text-secondary);
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
 .sidebar-toggle-btn:hover {

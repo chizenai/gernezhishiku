@@ -43,7 +43,7 @@ const initSortable = () => {
   if (!listRef.value) return
   
   sortable = new Sortable(listRef.value, {
-    animation: 200,
+    animation: 100,
     handle: '.drag-handle',
     ghostClass: 'sortable-ghost',
     chosenClass: 'sortable-chosen',
@@ -118,35 +118,31 @@ onUnmounted(() => {
 
 .note-list-enter-active,
 .note-list-leave-active {
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.2s ease;
 }
 
 .note-list-enter-from {
   opacity: 0;
-  transform: scale(0.95) translateY(20px);
 }
 
 .note-list-leave-to {
   opacity: 0;
-  transform: scale(0.95) translateY(-10px);
 }
 
 .note-list-move {
-  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.2s ease;
 }
 
 .sortable-ghost {
-  opacity: 0.3;
-  transform: scale(0.98);
+  opacity: 0.4;
 }
 
 .sortable-chosen {
-  transform: scale(1.02);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
 }
 
 .sortable-drag {
-  opacity: 0.8;
+  opacity: 0.9;
 }
 
 .pinned-note {
