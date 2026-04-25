@@ -88,28 +88,43 @@ const handleGlobalKeydown = (event) => {
   
   if (ctrlKey && event.key.toLowerCase() === 'n') {
     event.preventDefault()
+    event.stopPropagation()
+    event.stopImmediatePropagation()
     handleCreateNote()
+    return false
   }
   
   if (ctrlKey && event.key.toLowerCase() === 'f') {
     event.preventDefault()
+    event.stopPropagation()
+    event.stopImmediatePropagation()
     document.querySelector('.search-input input')?.focus()
+    return false
   }
   
   if (ctrlKey && event.key.toLowerCase() === 'k') {
     event.preventDefault()
+    event.stopPropagation()
+    event.stopImmediatePropagation()
     openCommandPalette()
+    return false
   }
   
   if (ctrlKey && event.shiftKey && event.key.toLowerCase() === 'p') {
     event.preventDefault()
+    event.stopPropagation()
+    event.stopImmediatePropagation()
     openCommandPalette()
+    return false
   }
   
   if (ctrlKey && event.key >= '1' && event.key <= '9') {
     event.preventDefault()
+    event.stopPropagation()
+    event.stopImmediatePropagation()
     const index = parseInt(event.key) - 1
     switchTagByIndex(index)
+    return false
   }
 }
 

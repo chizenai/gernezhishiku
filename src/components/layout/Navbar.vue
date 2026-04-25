@@ -183,32 +183,11 @@ const handleLogout = () => {
   ElMessage.success('已退出登录')
 }
 
-const handleKeydown = (event) => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'n') {
-    event.preventDefault()
-    openCreateDialog()
-  }
-  
-  if ((event.ctrlKey || event.metaKey) && event.key === 'k') {
-    event.preventDefault()
-    const searchInput = document.querySelector('.search-input input')
-    if (searchInput) {
-      searchInput.focus()
-    }
-  }
-  
-  if (event.key === 'Escape' && searchQuery.value) {
-    clearSearch()
-  }
-}
-
 onMounted(() => {
   const mainContent = document.querySelector('.main-content')
   if (mainContent) {
     mainContent.addEventListener('scroll', handleScroll)
   }
-  
-  window.addEventListener('keydown', handleKeydown)
 })
 
 onUnmounted(() => {
@@ -216,8 +195,6 @@ onUnmounted(() => {
   if (mainContent) {
     mainContent.removeEventListener('scroll', handleScroll)
   }
-  
-  window.removeEventListener('keydown', handleKeydown)
 })
 
 watch(() => themeStore.themeName, () => {

@@ -1056,49 +1056,58 @@ onUnmounted(() => {
   color: var(--text-color);
 }
 
-.markdown-preview h1,
-.markdown-preview h2,
-.markdown-preview h3,
-.markdown-preview h4,
-.markdown-preview h5,
-.markdown-preview h6 {
+.markdown-preview :deep(h1),
+.markdown-preview :deep(h2),
+.markdown-preview :deep(h3),
+.markdown-preview :deep(h4),
+.markdown-preview :deep(h5),
+.markdown-preview :deep(h6) {
   margin-top: 1.5em;
   margin-bottom: 0.5em;
   font-weight: 600;
   line-height: 1.2;
 }
 
-.markdown-preview h1 {
+.markdown-preview :deep(h1) {
   font-size: 2em;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 0.3em;
 }
 
-.markdown-preview h2 {
+.markdown-preview :deep(h2) {
   font-size: 1.5em;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 0.3em;
 }
 
-.markdown-preview h3 {
+.markdown-preview :deep(h3) {
   font-size: 1.25em;
 }
 
-.markdown-preview p {
+.markdown-preview :deep(p) {
   margin: 1em 0;
 }
 
-.markdown-preview ul,
-.markdown-preview ol {
+.markdown-preview :deep(ul),
+.markdown-preview :deep(ol) {
   margin: 1em 0;
   padding-left: 2em;
 }
 
-.markdown-preview li {
-  margin: 0.5em 0;
+.markdown-preview :deep(ul) {
+  list-style-type: disc;
 }
 
-.markdown-preview blockquote {
+.markdown-preview :deep(ol) {
+  list-style-type: decimal;
+}
+
+.markdown-preview :deep(li) {
+  margin: 0.5em 0;
+  display: list-item;
+}
+
+.markdown-preview :deep(blockquote) {
   margin: 1em 0;
   padding: 0.5em 1em;
   border-left: 4px solid var(--primary-color);
@@ -1106,7 +1115,7 @@ onUnmounted(() => {
   color: var(--text-secondary);
 }
 
-.markdown-preview pre {
+.markdown-preview :deep(pre) {
   margin: 1em 0;
   padding: 1em;
   background: var(--bg-secondary);
@@ -1114,7 +1123,7 @@ onUnmounted(() => {
   overflow-x: auto;
 }
 
-.markdown-preview code {
+.markdown-preview :deep(code) {
   font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
   font-size: 0.9em;
   background: var(--bg-secondary);
@@ -1122,45 +1131,45 @@ onUnmounted(() => {
   border-radius: 4px;
 }
 
-.markdown-preview pre code {
+.markdown-preview :deep(pre code) {
   background: transparent;
   padding: 0;
 }
 
-.markdown-preview table {
+.markdown-preview :deep(table) {
   width: 100%;
   margin: 1em 0;
   border-collapse: collapse;
 }
 
-.markdown-preview th,
-.markdown-preview td {
+.markdown-preview :deep(th),
+.markdown-preview :deep(td) {
   border: 1px solid var(--border-color);
   padding: 0.5em 1em;
   text-align: left;
 }
 
-.markdown-preview th {
+.markdown-preview :deep(th) {
   background: var(--bg-secondary);
   font-weight: 600;
 }
 
-.markdown-preview hr {
+.markdown-preview :deep(hr) {
   margin: 2em 0;
   border: none;
   border-top: 1px solid var(--border-color);
 }
 
-.markdown-preview a {
+.markdown-preview :deep(a) {
   color: var(--primary-color);
   text-decoration: none;
 }
 
-.markdown-preview a:hover {
+.markdown-preview :deep(a:hover) {
   text-decoration: underline;
 }
 
-.markdown-preview img {
+.markdown-preview :deep(img) {
   max-width: 100%;
   border-radius: 8px;
 }
