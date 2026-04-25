@@ -109,7 +109,6 @@ provide('themeStore', themeStore)
   min-height: 100vh;
   background: var(--bg-color);
   color: var(--text-color);
-  transition: all 0.3s ease;
 }
 
 .loading-overlay {
@@ -203,7 +202,6 @@ provide('themeStore', themeStore)
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: margin-left 0.3s ease;
 }
 
 .content-wrapper {
